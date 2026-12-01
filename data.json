@@ -28,7 +28,7 @@
     "title": "Monthly leaderboard",
     "startDate": "2026-10-28",
     "endDate": "2026-12-01T01:00:00",
-    "updatedAt": "2026-12-01T14:23:28.098Z",
+    "updatedAt": "2026-12-01T14:45:11.577Z",
     "prizes": [
       700,
       450,
@@ -46,6 +46,8 @@
       "startDate": "2026-12-01",
       "endDate": "2026-12-31T18:00:00"
     },
+    "useThrillRace": false,
+    "thrillDefinitionId": "",
     "bonus": {
       "daily": {
         "on": false,
@@ -156,11 +158,13 @@
     ]
   },
   "wagerRace": {
-    "on": false,
+    "on": true,
     "id": "r1795636321785",
     "title": "Wager Race",
-    "target": 100000,
-    "prize": 750,
+    "target": 1000,
+    "prize": 25,
+    "winners": 10,
+    "mode": "start",
     "endsAt": "2026-12-01T00:00:00"
   },
   "raffle": {
