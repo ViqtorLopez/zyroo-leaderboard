@@ -28,7 +28,7 @@
     "title": "Monthly leaderboard",
     "startDate": "2026-10-28",
     "endDate": "2026-12-01T01:00:00",
-    "updatedAt": "2026-12-02T14:35:01.040Z",
+    "updatedAt": "2026-12-05T20:03:55.920Z",
     "prizes": [
       700,
       450,
@@ -48,6 +48,14 @@
     },
     "useThrillRace": true,
     "thrillDefinitionId": "",
+    "adjust": [
+      {
+        "h": "a108d1b4b7cebeff295c51e61a5dbcd246870fdaed583e151f3a9e4d522afd10",
+        "m": "bl***g",
+        "amount": 10112.66,
+        "from": "2026-12-01"
+      }
+    ],
     "bonus": {
       "daily": {
         "on": false,
