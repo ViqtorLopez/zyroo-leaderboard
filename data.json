@@ -28,7 +28,7 @@
     "title": "Monthly leaderboard",
     "startDate": "2026-10-28",
     "endDate": "2026-12-01T01:00:00",
-    "updatedAt": "2026-12-12T00:19:16.585Z",
+    "updatedAt": "2026-12-12T00:52:23.405Z",
     "prizes": [
       700,
       450,
@@ -80,6 +80,77 @@
     "on": true,
     "title": "Double weekly & monthly bonuses | 10% Deposit Bonuses OR 10-20% LOSS BACK ( RULES APPPLY. )",
     "text": "Play under code ZYRO and your Thrill weekly bonus and monthly bonus are doubled by ZyrosTV. Deposit Bonuses require 2.5x wager requirement, lossback is customly chosen towards each person. ( no alts permitted )"
+  },
+  "earn": {
+    "intro": "",
+    "items": [
+      {
+        "k": "lb",
+        "on": true
+      },
+      {
+        "k": "bonus",
+        "on": true
+      },
+      {
+        "k": "ladder",
+        "on": true
+      },
+      {
+        "k": "race",
+        "on": true
+      },
+      {
+        "k": "challenges",
+        "on": false
+      },
+      {
+        "k": "advent",
+        "on": true
+      },
+      {
+        "k": "tournament",
+        "on": false
+      },
+      {
+        "k": "draw",
+        "on": false
+      },
+      {
+        "k": "raffle",
+        "on": true
+      },
+      {
+        "k": "points",
+        "on": true
+      },
+      {
+        "k": "shop",
+        "on": true
+      },
+      {
+        "k": "referral",
+        "on": true
+      },
+      {
+        "k": "giveaways",
+        "on": true
+      },
+      {
+        "k": "tips",
+        "on": false
+      },
+      {
+        "k": "c_mxjp2d7t",
+        "on": true,
+        "title": "Deposit bonus or lossback",
+        "desc": "Wager under $50,000 and you get a 10% deposit bonus. Wager $50,000 or more and you choose: keep the deposit bonus or switch to lossback.",
+        "kicker": "Deposit bonus & lossback",
+        "rows": "Under $50K wagered | 10% deposit bonus\n$50K+ wagered | Your choice: deposit bonus or lossback\nDeposit bonus | 10% of your deposit\nDeposit bonus wager rule | Wager 2.5x your deposit to qualify\nDeposit bonus max | $100 per week\nAlt accounts | Not allowed\nLossback | 10% to 20%, set for each player\nActivate lossback | Open a ticket in Discord",
+        "link": "Open a ticket",
+        "href": "https://discord.gg/zyrogambles"
+      }
+    ]
   },
   "rewards": {
     "tiers": [
