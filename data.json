@@ -28,7 +28,7 @@
     "title": "Monthly leaderboard",
     "startDate": "2026-10-28",
     "endDate": "2026-12-01T01:00:00",
-    "updatedAt": "2026-12-21T20:12:52.002Z",
+    "updatedAt": "2026-12-21T20:14:42.880Z",
     "prizes": [
       700,
       450,
@@ -230,7 +230,7 @@
   },
   "wagerRace": {
     "on": true,
-    "id": "r1797883933899",
+    "id": "r1797884078887",
     "title": "Wager Race",
     "target": 5000,
     "prize": 50,
