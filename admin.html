@@ -1876,7 +1876,7 @@ document.getElementById('rollRandomBtn').addEventListener('click', ()=>{
   async function showPanel(){
     const a = await sb.from('admins').select('user_id').eq('user_id', session.user.id).maybeSingle();
     if(!a.data){ showLogin('This account is not a host.'); await sb.auth.signOut(); session = null; return; }
-    root.innerHTML = '<div id="gvTop"></div><div id="gvMain"><div class="card">Loading…</div></div>' +
+    root.innerHTML = '<div id="gvTop"></div><div id="gvDiag"></div><div id="gvMain"><div class="card">Loading…</div></div>' +
       '<div class="btn-row" style="margin-top:0"><button class="btn btn-ghost" id="gvLogout">Log out of giveaway tab</button></div>' +
       '<div class="status" id="gvMsg"></div>';
     q('gvLogout').onclick = async () => { await sb.auth.signOut(); session = null; clearInterval(poll); showLogin(); };
@@ -1886,7 +1886,11 @@ document.getElementById('rollRandomBtn').addEventListener('click', ()=>{
     if(pend && pend.code && pend.state){
       try{ sessionStorage.removeItem('gvKickPending'); }catch(e){}
       say('Finishing the Kick connection…', 'info');
-      try{ await fn({ action: 'connect_finish', code: pend.code, state: pend.state }); say('Kick chat connected. Entries will now come in from chat.', 'ok'); }
+      try{
+        const r = await fn({ action: 'connect_finish', code: pend.code, state: pend.state });
+        if(r && r.diagnose){ showDiag(r); say('Read-only check done. Nothing was created or changed.', 'ok'); }
+        else say('Kick chat connected. Entries will now come in from chat.', 'ok');
+      }
       catch(x){ say(x.message, 'err'); }
     }
     await load(true);
@@ -1917,12 +1921,27 @@ document.getElementById('rollRandomBtn').addEventListener('click', ()=>{
     else if(cur) pollEntries();
   }
 
+  function showDiag(r){
+    const el = q('gvDiag'); if(!el) return;
+    const rows = (r.subs || []).map(x => '<tr><td>' + esc(x.event) + ' v' + esc(x.version) + '</td><td>' + esc(x.method) + '</td><td>' + esc(x.app_id) + '</td><td>' + esc(x.broadcaster_user_id) + '</td><td>' + esc(x.id) + '</td><td>' + esc(x.created_at) + '</td></tr>').join('');
+    el.innerHTML = '<div class="card" style="margin-bottom:12px"><b>Kick subscriptions (read-only check)</b>' +
+      '<div class="sub" style="font-size:12.5px">Logged in as: ' + esc(r.me ? (r.me.name + ' (id ' + r.me.user_id + ')') : 'unknown') + ' · Kick answered ' + esc(r.status) + ' · ' + (r.subs || []).length + ' subscription(s)</div>' +
+      ((r.subs || []).length ? '<div style="overflow:auto"><table class="tbl" style="width:100%;font-size:12px"><thead><tr><th>Event</th><th>Method</th><th>App ID</th><th>Channel ID</th><th>Subscription ID</th><th>Created</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="sub">No subscriptions are held for this login.</div>') + '</div>';
+  }
+
   function renderTop(){
     const t = q('gvTop'); if(!t) return;
     t.innerHTML = '<div class="gv-conn"><span class="gv-dot ' + (connectedAt ? 'on' : 'off') + '"></span><div style="flex:1;min-width:0"><b>' +
       (connectedAt ? 'Kick chat connected' : 'Kick chat not connected') + '</b><div class="sub" style="margin:0;font-size:12.5px">' +
       (connectedAt ? 'Anyone who types the keyword in ZyrosTV chat is added below.' + (lastEntryAt ? ' Last entry ' + esc(ago(lastEntryAt)) + '.' : '') : 'Log in to Kick as ZyrosTV once so the site can read chat for the keyword. You\'ll come straight back to this tab.') +
       '</div></div><button class="btn btn-ghost" id="gvConnect" type="button">' + (connectedAt ? 'Reconnect' : 'Connect Kick chat') + '</button></div>';
+    const dg = document.createElement('button'); dg.className = 'btn btn-ghost'; dg.type = 'button'; dg.style.marginLeft = '8px'; dg.textContent = 'Check subscriptions (read-only)';
+    q('gvConnect').after(dg);
+    dg.onclick = async () => {
+      dg.disabled = true;
+      try{ const d = await fn({ action: 'connect_start', ret: 'a', diagnose: true }); location.href = d.url; }
+      catch(x){ dg.disabled = false; say(x.message, 'err'); }
+    };
     q('gvConnect').onclick = async e => {
       e.target.disabled = true;
       try{ localStorage.setItem('zyrosKickReturn', 'admin'); localStorage.setItem('zyrosKickPurpose', JSON.stringify('connect')); }catch(_e){}
