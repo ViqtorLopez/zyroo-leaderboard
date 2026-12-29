@@ -28,7 +28,7 @@
     "title": "Monthly leaderboard",
     "startDate": "2026-10-28",
     "endDate": "2026-12-01T01:00:00",
-    "updatedAt": "2026-12-22T15:09:19.883Z",
+    "updatedAt": "2026-12-29T04:04:49.892Z",
     "prizes": [
       700,
       450,
@@ -48,14 +48,7 @@
     },
     "useThrillRace": true,
     "thrillDefinitionId": "",
-    "adjust": [
-      {
-        "h": "a108d1b4b7cebeff295c51e61a5dbcd246870fdaed583e151f3a9e4d522afd10",
-        "m": "bl***g",
-        "amount": 10112.66,
-        "from": "2026-12-01"
-      }
-    ],
+    "adjust": [],
     "bonus": {
       "daily": {
         "on": false,
@@ -149,6 +142,10 @@
         "rows": "Under $50K wagered | 10% deposit bonus\n$50K+ wagered | Your choice: deposit bonus or lossback\nDeposit bonus | 10% of your deposit\nDeposit bonus wager rule | Wager 2.5x your deposit to qualify\nDeposit bonus max | $100 per week\nAlt accounts | Not allowed\nLossback | 10% to 20%, set for each player\nActivate lossback | Open a ticket in Discord",
         "link": "Open a ticket",
         "href": "https://discord.gg/zyrogambles"
+      },
+      {
+        "k": "promo",
+        "on": true
       }
     ]
   },
