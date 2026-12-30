@@ -2382,6 +2382,159 @@ function route(){
   document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false);});
   window.addEventListener('hashchange',()=>set(false));
 })();
+/* ===== REWARDS HELP WIDGET (button-driven assistant, reads the same live data as the site) ===== */
+(function(){
+  if(document.getElementById('zyHelp')) return;
+  const cfg=window.ZY_CONFIG||{};
+  const E={shop:null,ref:null,loaded:false};
+  const m0=n=>{ n=Number(n)||0; return '$'+n.toLocaleString('en-US',{minimumFractionDigits:(Math.round(n*100)%100?2:0),maximumFractionDigits:2}); };
+  const rewTxt=r=>/^[0-9.,]+$/.test(String(r))?m0(String(r).replace(/,/g,'')):String(r);
+  const D=()=>S.data||{};
+  const cn=()=>esc((D().casino||{}).name||'the casino');
+  const code=()=>esc((D().casino||{}).code||'');
+  const rows=a=>'<ul class="zh-l">'+a.map(r=>'<li><span>'+r[0]+'</span><b>'+r[1]+'</b></li>').join('')+'</ul>';
+  const lnk=(h,t)=>'<a class="zh-a" href="'+h+'">'+t+' &rarr;</a>';
+  const tiers=()=>((D().rewards||{}).tiers||[]).map(t=>({wager:Number(t.wager)||0,reward:t.reward})).filter(t=>t.wager>0).sort((a,b)=>a.wager-b.wager);
+
+  // Used only when no custom "deposit" card exists in Admin > All rewards. Edit here, or add a card in admin and it takes over.
+  const DEPOSIT_DEFAULT=[
+    ['Under $50k wagered','10% deposit bonus'],
+    ['To qualify','Wager 2.5x'],
+    ['Limit','Max $100 per week'],
+    ['Alt accounts','Not allowed'],
+    ['Over $50k wagered','Choose a deposit bonus or lossback (10-20%, set per player)'],
+    ['How to activate','Open a ticket in our Discord']
+  ];
+  const discordUrl=()=>{ const s=(D().socials||[]).find(x=>/discord/i.test(x.label||'')); return s&&/^https?:/i.test(s.url)?esc(s.url):''; };
+
+  const T=[
+    {id:'wager',label:'Wager Rewards',show:()=>true,body:()=>{
+      const t=tiers(); if(!t.length) return '<p>Wager rewards are being set up. Check back soon.</p>'+lnk('#/rewards','Open Rewards');
+      const w=S.me?Number(S.me.w)||0:null;
+      let h='<p>Reach a wager tier and claim its reward once per leaderboard. Rewards are paid to your '+cn()+' account. Totals count your '+esc(WL())+' under code <b>'+code()+'</b>.</p>';
+      h+=rows(t.map(x=>[m0(x.wager)+(w!=null&&w>=x.wager?' &#10003;':''),esc(rewTxt(x.reward))]));
+      if(w!=null){ const nx=t.find(x=>w<x.wager); h+='<p class="zh-me">You are at <b>'+m0(w)+'</b> so far.'+(nx?' Next reward at '+m0(nx.wager)+': <b>'+m0(nx.wager-w)+'</b> to go.':' You have reached every tier.')+'</p>'; }
+      else h+='<p class="zh-n">Link your '+cn()+' username on your profile to see your progress here.</p>';
+      return h+lnk('#/rewards','Open Rewards to claim');
+    }},
+    {id:'deposit',label:'Deposit Bonuses',show:()=>true,body:()=>{
+      const items=((D().earn||{}).items||[]).filter(it=>it&&it.on!==false&&String(it.k||'').indexOf('c_')===0&&/deposit|lossback/i.test([it.title,it.kicker,it.desc,it.rows].join(' ')));
+      if(items.length) return items.map(it=>{
+        const r=String(it.rows||'').split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(x=>x[0]).map(x=>[esc(x[0]),esc(x[1]||'')]);
+        return '<h4>'+esc(it.title||'Deposit bonus')+'</h4>'+(it.desc?'<p>'+esc(it.desc).replace(/\n/g,'<br>')+'</p>':'')+(r.length?rows(r):'')+(it.href?lnk(esc(it.href),esc(it.link||'Learn more')):'');
+      }).join('');
+      const d=discordUrl();
+      return '<p>Deposit bonuses depend on how much you have wagered under code <b>'+code()+'</b>.</p>'+rows(DEPOSIT_DEFAULT.map(r=>[esc(r[0]),esc(r[1])]))+(d?'<a class="zh-a" href="'+d+'" target="_blank" rel="noopener">Join our Discord &rarr;</a>':'');
+    }},
+    {id:'lb',label:'Leaderboard Prizes',show:()=>true,body:()=>{
+      const p=prizes().filter(n=>n>0); if(!p.length) return '<p>Leaderboard prizes will be posted soon.</p>'+lnk('#/leaderboard','See the leaderboard');
+      return '<p>Finish in the top '+p.length+' on the '+cn()+' leaderboard under code <b>'+code()+'</b>. Total pool: <b>'+m0(pool())+'</b>.</p>'+rows(p.map((n,i)=>['#'+(i+1),m0(n)]))+lnk('#/leaderboard','See the leaderboard')+' '+lnk('#/history','Past leaderboards');
+    }},
+    {id:'bonus',label:'Weekly & Monthly Bonuses',show:()=>{ const pm=D().promo; return (pm&&pm.on&&(pm.title||pm.text))||bonusCfg().length; },body:()=>{
+      const pm=D().promo; let h='';
+      if(pm&&pm.on&&(pm.title||pm.text)) h+='<h4>'+esc(pm.title||'Double weekly & monthly bonuses')+'</h4><p>'+esc(pm.text||'')+'</p>';
+      const bl=bonusCfg(); if(bl.length) h+='<h4>Daily & weekly top wagerer</h4><p>The top wagerer of the day and of the week wins a bonus on top.</p>'+rows(bl.map(x=>[esc(x.c.label||(x.k==='daily'?'Daily bonus':'Weekly bonus'))+' &middot; '+esc(x.win),m0(x.c.prize)]));
+      return h;
+    }},
+    {id:'race',label:'Wager Race',show:()=>{ const R=D().wagerRace; return R&&R.on; },body:()=>{
+      const R=D().wagerRace||{}; return '<p>Be first to the target and win the prize.</p>'+rows([['Race',esc(R.title||'Wager Race')],['Target',m0(R.target)+' wagered'],['Prize',m0(R.prize)]])+lnk('#/','Join the race');
+    }},
+    {id:'raffle',label:'Raffle',show:()=>!!D().raffle,body:()=>{
+      const r=D().raffle||{}; return '<p>Every <b>'+m0(r.ticketRate)+'</b> wagered gives you a ticket.</p>'+rows([['Round',esc(r.round||1)],['Prize',m0(r.prize)]].concat(Number(r.freeTickets)>0?[['Free tickets',(+r.freeTickets)+' for everyone']]:[]))+lnk('#/raffle','Get tickets');
+    }},
+    {id:'points',label:'Points & Shop',show:()=>true,body:()=>{
+      const sh=E.shop, e=sh&&sh.earn?sh.earn:null, er=[];
+      if(e){ if(e.wagerRate>0) er.push(['Wager on my code','1 pt per '+(e.wagerRate==1?'$1':'$'+(1/e.wagerRate))+' wagered']);
+        if(e.kick&&e.kick.pts>0) er.push(['Chat on Kick',e.kick.pts+' pts / message (max '+e.kick.cap+'/day)']);
+        if(e.discord&&e.discord.pts>0) er.push(['Talk in Discord',e.discord.pts+' pts / message (max '+e.discord.cap+'/day)']);
+        if(e.voice&&e.voice.pts>0) er.push(['Discord voice',e.voice.pts+' pt / 5 min'+(e.voice.mult>1?' ('+(+e.voice.mult)+'x streaming)':'')]);
+        if(e.daily>0) er.push(['Daily bonus',e.daily+' pts a day']); }
+      const items=sh&&Array.isArray(sh.items)?sh.items.filter(i=>i&&i.name).slice(0,10):[];
+      if(!er.length&&!items.length) return '<p>Earn points from Kick, Discord and your wagering, then spend them in the shop.</p>'+lnk('#/shop','Open the shop');
+      return (er.length?'<h4>Ways to earn points</h4>'+rows(er.map(r=>[esc(r[0]),esc(r[1])])):'')+(items.length?'<h4>In the shop</h4>'+rows(items.map(i=>[esc(i.name)+(i.left!=null&&i.left<=0?' (sold out)':''),num(i.cost)+' pts'])):'')+lnk('#/shop','Open the shop');
+    }},
+    {id:'ref',label:'Referral Team',show:()=>true,body:()=>{
+      const rc=E.ref; if(!rc||!rc.team) return '<p>Bring new players to ZyrosTV and get paid for it.</p>'+lnk('#/referrals','See the Referral Team');
+      const t=rc.team,v=rc.vip||{}, r=[['Team &middot; reach out',m0(t.outreachRate)+' each (up to '+t.outreachDaily+'/day)'],['Team &middot; sign-up',m0(t.signupRate)+' each (up to '+t.signupWeekly+'/week)'],['Team &middot; first deposit',(+t.depositPct)+'%']];
+      if(v.outreachRate) r.push(['VIP &middot; reach out',m0(v.outreachRate)+' each (up to '+v.outreachDaily+'/day)']);
+      if(v.signupRate) r.push(['VIP &middot; sign-up',m0(v.signupRate)+' each (up to '+v.signupWeekly+'/week)']);
+      if(v.depositPct) r.push(['VIP &middot; first deposit',(+v.depositPct)+'%']);
+      return '<p>'+esc(rc.intro||'Bring new players to ZyrosTV and get paid.')+'</p>'+rows(r)+(rc.open===false?'<p class="zh-n">Applications are closed right now.</p>':'')+lnk('#/referrals','Apply or open portal');
+    }},
+    {id:'giveaway',label:'Kick Giveaways',show:()=>true,body:()=>{
+      return '<p>Type the keyword in Kick chat when a giveaway is live. Link your Kick and '+cn()+' accounts on your profile: the more you wager, the better your odds. Winners get time to claim, and nobody wins back to back.</p>'+lnk('#/profile','Link your accounts');
+    }}
+  ];
+
+  // ---- UI
+  const css=document.createElement('style');
+  css.textContent=
+'#zyHelp{position:fixed;left:18px;bottom:18px;z-index:70;font-family:var(--body,Inter,system-ui,sans-serif)}'+
+'#zyHelp *{box-sizing:border-box}'+
+'.zh-fab{display:flex;align-items:center;gap:8px;background:#ffd321;color:#111;border:3px solid #000;border-radius:6px;box-shadow:4px 4px 0 #000;padding:11px 16px;font:400 16px/1 Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;transition:transform .12s}'+
+'.zh-fab:hover{transform:translate(-1px,-1px) rotate(-1deg)}.zh-fab svg{width:20px;height:20px}'+
+'.zh-panel{display:none;position:absolute;left:0;bottom:62px;width:min(380px,calc(100vw - 36px));height:min(560px,calc(100vh - 110px));background:#0f241a;color:#edf4ff;border:3px solid #000;border-radius:6px;box-shadow:6px 6px 0 #000;flex-direction:column;overflow:hidden}'+
+'#zyHelp.open .zh-panel{display:flex}'+
+'.zh-head{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#ffd321;color:#111;border-bottom:3px solid #000;padding:10px 14px}'+
+'.zh-head b{font:400 18px/1 Anton,Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase}.zh-head small{display:block;font:600 11px/1.2 Inter,sans-serif;opacity:.75;margin-top:3px}'+
+'.zh-head button{background:none;border:0;color:#111;font:700 13px Inter,sans-serif;cursor:pointer;padding:4px 6px}.zh-head .zh-x{font-size:22px;line-height:1}'+
+'.zh-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}'+
+'.zh-b{max-width:94%;background:#15211c;border:2px solid #000;border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.45;box-shadow:3px 3px 0 #000;animation:zhin .18s ease-out}'+
+'.zh-b p{margin:0 0 8px}.zh-b p:last-child{margin-bottom:0}.zh-b h4{margin:10px 0 6px;font:400 15px/1 Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#ffd321}.zh-b h4:first-child{margin-top:0}'+
+'.zh-me{background:rgba(255,211,33,.12);border-left:3px solid #ffd321;padding:6px 8px;border-radius:3px}.zh-n{color:#93a39a;font-size:13px}'+
+'.zh-u{align-self:flex-end;background:#f4efe3;color:#111;border:2px solid #000;border-radius:6px;padding:8px 12px;font:700 13px Inter,sans-serif;box-shadow:3px 3px 0 #000;animation:zhin .18s ease-out}'+
+'.zh-l{list-style:none;margin:6px 0 8px;padding:0;border:2px solid #000;border-radius:4px;overflow:hidden}.zh-l li{display:flex;justify-content:space-between;gap:12px;padding:6px 10px;background:#0f1a15;font-size:13px}.zh-l li:nth-child(even){background:#13211a}.zh-l li b{color:#ffd321;text-align:right}'+
+'.zh-a{display:inline-block;color:#ffd321;font-weight:700;font-size:13px;text-decoration:none;margin:2px 10px 0 0}.zh-a:hover{text-decoration:underline}'+
+'.zh-chips{display:flex;flex-wrap:wrap;gap:8px;animation:zhin .18s ease-out}'+
+'.zh-chip{background:#f4efe3;color:#111;border:2px solid #000;border-radius:5px;box-shadow:3px 3px 0 #000;padding:8px 12px;font:700 13px Inter,sans-serif;cursor:pointer;transition:transform .1s}.zh-chip:hover{transform:translate(-1px,-1px);background:#ffd321}'+
+'.zh-chip.alt{background:#0f1a15;color:#edf4ff;border-color:#35384f}'+
+'.zh-typing{display:flex;gap:4px;padding:12px}.zh-typing i{width:7px;height:7px;border-radius:50%;background:#93a39a;animation:zhdot 1s infinite}.zh-typing i:nth-child(2){animation-delay:.15s}.zh-typing i:nth-child(3){animation-delay:.3s}'+
+'@keyframes zhin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes zhdot{0%,60%,100%{opacity:.3}30%{opacity:1}}'+
+'@media(max-width:560px){#zyHelp{left:12px;bottom:12px}.zh-panel{position:fixed;left:8px;right:8px;bottom:8px;width:auto;height:min(78vh,620px)}.zh-fab span{display:none}.zh-fab{padding:12px}}'+
+'@media(prefers-reduced-motion:reduce){.zh-b,.zh-u,.zh-chips{animation:none}.zh-log{scroll-behavior:auto}}';
+  document.head.appendChild(css);
+
+  const root=document.createElement('div'); root.id='zyHelp';
+  root.innerHTML='<div class="zh-panel" role="dialog" aria-label="Rewards help"><div class="zh-head"><div><b>Rewards help</b><small>Live info from our rewards</small></div><div><button type="button" class="zh-re" aria-label="Start over">Start over</button><button type="button" class="zh-x" aria-label="Close">&times;</button></div></div><div class="zh-log" aria-live="polite"></div></div>'+
+    '<button type="button" class="zh-fab" aria-expanded="false" aria-label="Open rewards help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Rewards help</span></button>';
+  document.body.appendChild(root);
+  const log=root.querySelector('.zh-log'), fab=root.querySelector('.zh-fab');
+  let started=false, busy=false;
+
+  const scroll=()=>{ log.scrollTop=log.scrollHeight; };
+  const bot=h=>{ const d=document.createElement('div'); d.className='zh-b'; d.innerHTML=h; log.appendChild(d); scroll(); return d; };
+  const user=t=>{ const d=document.createElement('div'); d.className='zh-u'; d.textContent=t; log.appendChild(d); scroll(); };
+  const typing=()=>{ const d=document.createElement('div'); d.className='zh-b zh-typing'; d.innerHTML='<i></i><i></i><i></i>'; log.appendChild(d); scroll(); return d; };
+  const say=(h,ms)=>new Promise(res=>{ const t=typing(); setTimeout(()=>{ t.remove(); bot(h); res(); },ms==null?420:ms); });
+  const chips=(list)=>{ const d=document.createElement('div'); d.className='zh-chips'; list.forEach(c=>{ const b=document.createElement('button'); b.type='button'; b.className='zh-chip'+(c.alt?' alt':''); b.textContent=c.label; b.onclick=()=>{ if(busy) return; d.remove(); c.go(); }; d.appendChild(b); }); log.appendChild(d); scroll(); };
+
+  const menu=()=>{
+    const list=T.filter(t=>{ try{ return t.show(); }catch(e){ return false; } }).map(t=>({label:t.label,go:()=>topic(t)}));
+    list.push({label:'See everything',alt:true,go:()=>{ user('See everything'); say('Every reward is listed on one page.<br>'+lnk('#/earn','Open All rewards'),300).then(()=>after()); }});
+    chips(list);
+  };
+  const after=()=>{ chips([{label:'Back to menu',go:()=>{ user('Back to menu'); say('What else are you interested in?',300).then(menu); }}]); };
+  const topic=async t=>{
+    busy=true; user(t.label);
+    let h; try{ h=t.body(); }catch(e){ h='<p>I could not load that right now. Please try the Rewards page.</p>'+lnk('#/earn','Open All rewards'); }
+    await say(h,520); busy=false;
+    await say('Anything else?',300); after();
+  };
+  const start=async()=>{
+    started=true; busy=true; log.innerHTML='';
+    await say('Hello, how can I help?',350);
+    await say('What are you interested in?',450); busy=false; menu();
+  };
+  const loadExtra=()=>{ if(E.loaded||!cfg.supabaseUrl) return; E.loaded=true; const base=cfg.supabaseUrl+'/functions/v1/';
+    Promise.all([getJson(base+'points',9000),getJson(base+'referrals',6000)]).then(r=>{ E.shop=r[0]&&Array.isArray(r[0].items)?r[0]:null; E.ref=r[1]&&!r[1].error&&r[1].team?r[1]:null; }); };
+  const set=o=>{ root.classList.toggle('open',o); fab.setAttribute('aria-expanded',o?'true':'false'); if(o){ loadExtra(); if(!started) start(); setTimeout(scroll,50); } };
+  fab.onclick=()=>set(!root.classList.contains('open'));
+  root.querySelector('.zh-x').onclick=()=>{ set(false); fab.focus(); };
+  root.querySelector('.zh-re').onclick=()=>{ if(!busy) start(); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&root.classList.contains('open')) set(false); });
+  log.addEventListener('click',e=>{ const a=e.target.closest('a.zh-a'); if(a&&/^#/.test(a.getAttribute('href')||'')&&window.innerWidth<=560) set(false); });
+})();
+
 window.addEventListener('hashchange',route); route();
 })();
 })();
